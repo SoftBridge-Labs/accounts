@@ -66,12 +66,26 @@ const inferAlertMeta = (type: string) => {
 
 export async function apiFetch(endpoint: string, options: RequestInit = {}) {
   const url = `${getBaseUrl()}${endpoint}`;
+  const headers = new Headers(options.headers || {});
+
+  if (!headers.has('Authorization') && auth?.currentUser) {
+    try {
+      const token = await auth.currentUser.getIdToken();
+      if (token) {
+        headers.set('Authorization', `Bearer ${token}`);
+      }
+    } catch {
+      // Ignore token resolution failures; protected endpoints will reject with server auth errors.
+    }
+  }
+
+  if (!headers.has('Content-Type') && options.body && typeof options.body === 'string') {
+    headers.set('Content-Type', 'application/json');
+  }
+
   const response = await fetch(url, {
     ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
+    headers,
   });
 
   if (!response.ok) {
@@ -184,16 +198,40 @@ export const softbridgeApi = {
     apiFetch(`/softbridge/account?uid=${uid}${setupHelp ? '&setupHelp=true' : ''}`, { method: 'GET' }),
 
   // 10. Security & Activity
-  getActivity: async (uid: string) => {
-    const data = await apiFetch(`/softbridge/activity?uid=${uid}`, { method: 'GET' });
+  getActivity: async (uid: string, params: { limit?: number; offset?: number } = {}) => {
+    const queryParams = new URLSearchParams();
+    queryParams.set('uid', uid);
+
+    if (params.limit !== undefined) queryParams.set('limit', String(params.limit));
+    if (params.offset !== undefined) queryParams.set('offset', String(params.offset));
+
+    const data = await apiFetch(`/softbridge/activity?${queryParams.toString()}`, { method: 'GET' });
     return data.logs || data;
   },
   addActivity: (data: { uid: string; action: string; ip?: string }) => 
     apiFetch('/softbridge/activity', { method: 'POST', body: JSON.stringify(data) }),
 
+  // 11. Auth Redirect Utility
+  authRedirect: () => {
+    if (typeof window !== 'undefined') {
+      window.location.href = 'https://account.softbridgelabs.in';
+    }
+    return Promise.resolve({ success: true, redirect: 'https://account.softbridgelabs.in' });
+  },
+
   // 12. Delete Account
   deleteAccount: (uid: string) => 
     apiFetch('/softbridge/account', { method: 'DELETE', body: JSON.stringify({ uid }) }),
+
+  // 13. Inactivity Auto-Deletion Policy
+  getInactivityPolicy: () => 
+    apiFetch('/softbridge/inactivity-policy', { method: 'GET' }),
+  updateInactivityPolicy: (data: { enabled: boolean; inactivityDays: number; warningDays: number }) => 
+    apiFetch('/softbridge/inactivity-policy', { method: 'PATCH', body: JSON.stringify(data) }),
+  updateUserInactivityPolicy: (data: { uid: string; inactivityDays: number | null }) => 
+    apiFetch('/softbridge/inactivity-policy/user', { method: 'PATCH', body: JSON.stringify(data) }),
+  cleanupInactiveAccounts: (data: { limit?: number; dryRun?: boolean } = {}) => 
+    apiFetch('/softbridge/cleanup-inactive-accounts', { method: 'POST', body: JSON.stringify(data) }),
 
   // 13. User Custom Account Deletion Period
   updateUserDeletionPolicy: (data: { uid: string; inactivityDays: number | null }) => 
@@ -212,6 +250,10 @@ export const softbridgeApi = {
     apiFetch('/softbridge/email-otp/send', { method: 'POST', body: JSON.stringify(data) }),
   verifyOTP: (data: { email: string; otp: string; purpose: string }) => 
     apiFetch('/softbridge/email-otp/verify', { method: 'POST', body: JSON.stringify(data) }),
+
+  // 18. Custom Email
+  sendCustomEmail: (data: { to: string | string[]; subject: string; html?: string; fromName?: string; eyebrow?: string; title?: string }) => 
+    apiFetch('/softbridge/custom-email', { method: 'POST', body: JSON.stringify(data) }),
 
   // 18. Sync Login (Firebase Auth -> DB)
   syncLogin: (data: { uid: string; email: string; ip?: string }) => 
