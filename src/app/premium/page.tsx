@@ -108,101 +108,176 @@ function PremiumPageContent() {
   
   if (!activeUid) return null;
 
-  const handleRazorpayPayment = async (originalAmount: number, days: number, planName: string) => {
+  const handleRazorpayPayment = async (originalAmount: number, days: number, planName: string, planId?: string) => {
     setProcessing(true);
-    const amount = appliedRef ? Math.round(originalAmount * 0.95) : originalAmount;
     
     try {
-      // 1. Create Order on Backend
-      const orderRes = await softbridgeApi.billing.createOneTimeOrder({ amount, currency: metadata?.currency || "INR" });
-      if (!orderRes || !orderRes.order || !orderRes.order.id) {
-         throw new Error("Failed to create billing order");
-      }
+      if (planId) {
+        // SUBSCRIPTION FLOW
+        const subRes = await softbridgeApi.billing.createSubscription({
+          planId: planId,
+          totalCount: 120, // 10 years of monthly billing (effectively ongoing)
+          uid: activeUid
+        });
 
-      // Record checkout intent
-      if (activeEmail) {
-         await softbridgeApi.billing.recordCheckoutIntent({
-            uid: activeUid,
-            email: activeEmail,
-            planName,
-            amount,
-            type: 'premium'
-         }).catch(() => null);
-      }
-      
-      const options = {
-        key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || 'rzp_live_rQX9y03Tphqq19',
-        amount: amount * 100, 
-        currency: metadata?.currency || "INR",
-        name: "SOFTBRIDGE LABS",
-        description: `${planName.toUpperCase()} - ${days} DAYS ACCESS`,
-        image: "https://softbridge.in/favicon.ico",
-        order_id: orderRes.order.id, // Pass order ID to Razorpay
-        handler: async function (response: any) {
-          if (response.razorpay_payment_id) {
-            try {
-              // 2. Verify payment on Backend
-              const verifyRes = await softbridgeApi.billing.verifyPayment({
-                 razorpay_order_id: response.razorpay_order_id,
-                 razorpay_payment_id: response.razorpay_payment_id,
-                 razorpay_signature: response.razorpay_signature
-              });
+        if (!subRes || !subRes.subscription || !subRes.subscription.id) {
+           throw new Error("Failed to create subscription order");
+        }
 
-              if (!verifyRes.success) {
-                  throw new Error("Payment verification failed");
-              }
+        if (activeEmail) {
+           await softbridgeApi.billing.recordCheckoutIntent({
+              uid: activeUid, email: activeEmail, planName, amount: originalAmount, type: 'premium_subscription'
+           }).catch(() => null);
+        }
+        
+        const options = {
+          key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || 'rzp_live_rQX9y03Tphqq19',
+          name: "SOFTBRIDGE LABS",
+          description: `${planName.toUpperCase()} - MONTHLY RECURRING`,
+          image: "https://softbridge.in/favicon.ico",
+          subscription_id: subRes.subscription.id,
+          handler: async function (response: any) {
+            if (response.razorpay_payment_id) {
+              try {
+                const verifyRes = await softbridgeApi.billing.verifyPayment({
+                   razorpay_order_id: response.razorpay_subscription_id,
+                   razorpay_payment_id: response.razorpay_payment_id,
+                   razorpay_signature: response.razorpay_signature
+                });
 
-              // Payment success, clear intent
-              await softbridgeApi.billing.clearCheckoutIntent(activeUid).catch(() => null);
+                if (!verifyRes.success) throw new Error("Payment verification failed");
 
-              await softbridgeApi.activatePremium(activeUid, days);
-              
-              if (activeEmail) {
-                await softbridgeApi.sendAlert({
-                  email: activeEmail,
-                  type: 'premium_activated',
-                  details: `${planName} node successfully provisioned for ${days} days. Payment ID: ${response.razorpay_payment_id}`
+                await softbridgeApi.billing.clearCheckoutIntent(activeUid).catch(() => null);
+
+                await softbridgeApi.createAuditLog({
+                    uid: activeUid, event: 'subscription_purchase_success', source: 'softbridge',
+                    details: { planName, planId, paymentId: response.razorpay_payment_id }, ip: metadata?.ip
                 }).catch(() => null);
+
+                if (appliedRef) {
+                  await softbridgeApi.referral.recordNew(appliedRef).catch(() => null);
+                  localStorage.removeItem('sb_ref');
+                }
+
+                // Give the webhook a few seconds to process the subscription.charged event
+                setSuccess('Setting up your subscription...');
+                setTimeout(async () => {
+                  await refreshActiveProfile();
+                  setSuccess(`${planName} synchronized successfully.`);
+                  setTimeout(() => router.push('/dashboard'), 3000);
+                }, 4000);
+
+              } catch (err: any) {
+                alert("Provisioning failed: " + err.message);
+                setProcessing(false);
               }
-
-              await softbridgeApi.createAuditLog({
-                  uid: activeUid,
-                  event: 'premium_purchase_success',
-                  source: 'softbridge',
-                  details: { planName, amount, days, paymentId: response.razorpay_payment_id },
-                  ip: metadata?.ip
-              }).catch(() => null);
-
-              // Track referral commission — increment referrer's count
-              if (appliedRef) {
-                await softbridgeApi.referral.recordNew(appliedRef).catch(() => null);
-                localStorage.removeItem('sb_ref'); // consume once
-              }
-
-              await refreshActiveProfile();
-              setSuccess(`${planName} synchronized successfully.`);
-              setTimeout(() => router.push('/dashboard'), 3000);
-            } catch (err: any) {
-              alert("Provisioning failed: " + err.message);
-              setProcessing(false);
             }
-          }
-        },
-        prefill: {
-          name: activeName || "",
-          email: activeEmail || "",
-        },
-        theme: {
-          color: "#4f46e5",
-        },
-      };
+          },
+          prefill: { name: activeName || "", email: activeEmail || "" },
+          theme: { color: "#4f46e5" },
+        };
 
-      const rzp1 = new window.Razorpay(options);
-      rzp1.on('payment.failed', function (response: any) {
-        alert("Payment failed: " + response.error.description);
-        setProcessing(false);
-      });
-      rzp1.open();
+        const rzp1 = new window.Razorpay(options);
+        rzp1.on('payment.failed', function (response: any) {
+          alert("Payment failed: " + response.error.description);
+          setProcessing(false);
+        });
+        rzp1.open();
+      } else {
+        // ONE-TIME PAYMENT FLOW
+        const amount = appliedRef ? Math.round(originalAmount * 0.95) : originalAmount;
+        
+        // 1. Create Order on Backend
+        const orderRes = await softbridgeApi.billing.createOneTimeOrder({ amount, currency: metadata?.currency || "INR" });
+        if (!orderRes || !orderRes.order || !orderRes.order.id) {
+           throw new Error("Failed to create billing order");
+        }
+
+        // Record checkout intent
+        if (activeEmail) {
+           await softbridgeApi.billing.recordCheckoutIntent({
+              uid: activeUid,
+              email: activeEmail,
+              planName,
+              amount,
+              type: 'premium'
+           }).catch(() => null);
+        }
+        
+        const options = {
+          key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || 'rzp_live_rQX9y03Tphqq19',
+          amount: amount * 100, 
+          currency: metadata?.currency || "INR",
+          name: "SOFTBRIDGE LABS",
+          description: `${planName.toUpperCase()} - ${days} DAYS ACCESS`,
+          image: "https://softbridge.in/favicon.ico",
+          order_id: orderRes.order.id, // Pass order ID to Razorpay
+          handler: async function (response: any) {
+            if (response.razorpay_payment_id) {
+              try {
+                // 2. Verify payment on Backend
+                const verifyRes = await softbridgeApi.billing.verifyPayment({
+                   razorpay_order_id: response.razorpay_order_id,
+                   razorpay_payment_id: response.razorpay_payment_id,
+                   razorpay_signature: response.razorpay_signature
+                });
+
+                if (!verifyRes.success) {
+                    throw new Error("Payment verification failed");
+                }
+
+                // Payment success, clear intent
+                await softbridgeApi.billing.clearCheckoutIntent(activeUid).catch(() => null);
+
+                await softbridgeApi.activatePremium(activeUid, days);
+                
+                if (activeEmail) {
+                  await softbridgeApi.sendAlert({
+                    email: activeEmail,
+                    type: 'premium_activated',
+                    details: `${planName} node successfully provisioned for ${days} days. Payment ID: ${response.razorpay_payment_id}`
+                  }).catch(() => null);
+                }
+
+                await softbridgeApi.createAuditLog({
+                    uid: activeUid,
+                    event: 'premium_purchase_success',
+                    source: 'softbridge',
+                    details: { planName, amount, days, paymentId: response.razorpay_payment_id },
+                    ip: metadata?.ip
+                }).catch(() => null);
+
+                // Track referral commission — increment referrer's count
+                if (appliedRef) {
+                  await softbridgeApi.referral.recordNew(appliedRef).catch(() => null);
+                  localStorage.removeItem('sb_ref'); // consume once
+                }
+
+                await refreshActiveProfile();
+                setSuccess(`${planName} synchronized successfully.`);
+                setTimeout(() => router.push('/dashboard'), 3000);
+              } catch (err: any) {
+                alert("Provisioning failed: " + err.message);
+                setProcessing(false);
+              }
+            }
+          },
+          prefill: {
+            name: activeName || "",
+            email: activeEmail || "",
+          },
+          theme: {
+            color: "#4f46e5",
+          },
+        };
+
+        const rzp1 = new window.Razorpay(options);
+        rzp1.on('payment.failed', function (response: any) {
+          alert("Payment failed: " + response.error.description);
+          setProcessing(false);
+        });
+        rzp1.open();
+      }
     } catch (err: any) {
        alert("Checkout Error: " + err.message);
        setProcessing(false);
@@ -222,6 +297,19 @@ function PremiumPageContent() {
     }
   };
 
+  const [subscriptionDetails, setSubscriptionDetails] = useState<any>(null);
+
+  useEffect(() => {
+    const subId = activeProfile?.subscription_id || activeProfile?.razorpay_subscription_id;
+    if (subId) {
+      softbridgeApi.billing.fetchSubscription(subId).then((res) => {
+        if (res.success && res.subscription) {
+          setSubscriptionDetails(res.subscription);
+        }
+      }).catch(err => console.error("Failed to fetch subscription:", err));
+    }
+  }, [activeProfile]);
+
   const handleSubscriptionAction = async (action: 'cancel' | 'pause' | 'resume') => {
     const subId = activeProfile?.subscription_id || activeProfile?.razorpay_subscription_id;
     if (!subId) {
@@ -232,13 +320,22 @@ function PremiumPageContent() {
     try {
       if (action === 'cancel') {
         const res = await softbridgeApi.billing.cancelSubscription(subId, true);
-        if (res.success) alert("Subscription cancelled successfully. You will not be billed next cycle.");
+        if (res.success) {
+           alert("Subscription cancelled successfully. You will not be billed next cycle.");
+           setSubscriptionDetails(res.subscription);
+        }
       } else if (action === 'pause') {
         const res = await softbridgeApi.billing.pauseSubscription(subId);
-        if (res.success) alert("Subscription paused.");
+        if (res.success) {
+           alert("Subscription paused.");
+           setSubscriptionDetails(res.subscription);
+        }
       } else if (action === 'resume') {
         const res = await softbridgeApi.billing.resumeSubscription(subId);
-        if (res.success) alert("Subscription resumed.");
+        if (res.success) {
+           alert("Subscription resumed.");
+           setSubscriptionDetails(res.subscription);
+        }
       }
       await refreshActiveProfile();
     } catch (error: any) {
@@ -249,8 +346,8 @@ function PremiumPageContent() {
   };
 
   const premiumPlans = [
-    { name: 'Master Identity', days: 30, price: 399, badge: 'ELITE EXPERIENCE', popular: false, saving: 0 },
-    { name: 'Pro Plan', days: 90, price: 999, badge: 'PRO EXPERIENCE', popular: true, saving: 198 },
+    { name: 'SoftBridge Pro', days: 30, price: 399, badge: 'MONTHLY SUBSCRIPTION', popular: true, saving: 0, planId: 'plan_TBmGxZxTDMieKI' },
+    { name: 'Pro Plan', days: 90, price: 999, badge: 'PRO EXPERIENCE', popular: false, saving: 198 },
     { name: 'Quantum Sync', days: 180, price: 1899, badge: 'ADVANCED EXPERIENCE', popular: false, saving: 495 },
     { name: 'Omni Presence', days: 365, price: 3499, badge: 'ULTIMATE EXPERIENCE', popular: false, saving: 1355 },
   ];
@@ -285,32 +382,60 @@ function PremiumPageContent() {
               You are currently on a premium tier. If you have an active recurring subscription, you can manage it below. 
               If you purchased a one-time access pass, these options will be disabled.
             </p>
+            
+            {(activeProfile?.subscription_id || activeProfile?.razorpay_subscription_id) && subscriptionDetails && (
+              <div style={{ marginBottom: '1.5rem', padding: '1rem', background: '#f8fafc', borderRadius: '8px', border: '1px solid var(--border-subtle)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontSize: '0.9rem', fontWeight: 600, color: '#475569' }}>Status:</span>
+                  <span style={{ 
+                    fontSize: '0.85rem', 
+                    fontWeight: 700, 
+                    padding: '4px 10px', 
+                    borderRadius: '999px',
+                    background: subscriptionDetails.status === 'active' ? 'var(--success)' : (subscriptionDetails.status === 'paused' ? 'var(--warning)' : 'var(--error)'),
+                    color: '#fff',
+                    textTransform: 'uppercase'
+                  }}>
+                    {subscriptionDetails.status}
+                  </span>
+                </div>
+                {subscriptionDetails.current_end && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.5rem' }}>
+                    <span style={{ fontSize: '0.9rem', fontWeight: 600, color: '#475569' }}>Current Cycle Ends:</span>
+                    <span style={{ fontSize: '0.9rem', color: 'var(--text-main)' }}>
+                      {new Date(subscriptionDetails.current_end * 1000).toLocaleDateString()}
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
+
             <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
               <button 
                 className="outline-btn"
-                style={{ flex: 1, minWidth: '150px', padding: '0.75rem', borderRadius: '8px', border: '1px solid var(--border-subtle)', fontWeight: 600, cursor: (activeProfile?.subscription_id || activeProfile?.razorpay_subscription_id) ? 'pointer' : 'not-allowed', opacity: (activeProfile?.subscription_id || activeProfile?.razorpay_subscription_id) ? 1 : 0.5 }}
+                style={{ flex: 1, minWidth: '150px', padding: '0.75rem', borderRadius: '8px', border: '1px solid var(--border-subtle)', fontWeight: 600, cursor: ((activeProfile?.subscription_id || activeProfile?.razorpay_subscription_id) && subscriptionDetails?.status === 'active') ? 'pointer' : 'not-allowed', opacity: ((activeProfile?.subscription_id || activeProfile?.razorpay_subscription_id) && subscriptionDetails?.status === 'active') ? 1 : 0.5 }}
                 onClick={() => handleSubscriptionAction('pause')}
-                disabled={processing || !(activeProfile?.subscription_id || activeProfile?.razorpay_subscription_id)}
+                disabled={processing || !(activeProfile?.subscription_id || activeProfile?.razorpay_subscription_id) || subscriptionDetails?.status !== 'active'}
               >
                 Pause Plan
               </button>
               <button 
                 className="outline-btn"
-                style={{ flex: 1, minWidth: '150px', padding: '0.75rem', borderRadius: '8px', border: '1px solid var(--border-subtle)', fontWeight: 600, cursor: (activeProfile?.subscription_id || activeProfile?.razorpay_subscription_id) ? 'pointer' : 'not-allowed', opacity: (activeProfile?.subscription_id || activeProfile?.razorpay_subscription_id) ? 1 : 0.5 }}
+                style={{ flex: 1, minWidth: '150px', padding: '0.75rem', borderRadius: '8px', border: '1px solid var(--border-subtle)', fontWeight: 600, cursor: ((activeProfile?.subscription_id || activeProfile?.razorpay_subscription_id) && subscriptionDetails?.status === 'paused') ? 'pointer' : 'not-allowed', opacity: ((activeProfile?.subscription_id || activeProfile?.razorpay_subscription_id) && subscriptionDetails?.status === 'paused') ? 1 : 0.5 }}
                 onClick={() => handleSubscriptionAction('resume')}
-                disabled={processing || !(activeProfile?.subscription_id || activeProfile?.razorpay_subscription_id)}
+                disabled={processing || !(activeProfile?.subscription_id || activeProfile?.razorpay_subscription_id) || subscriptionDetails?.status !== 'paused'}
               >
                 Resume Plan
               </button>
               <button 
                 className="outline-btn"
-                style={{ flex: 1, minWidth: '150px', padding: '0.75rem', borderRadius: '8px', border: '1px solid var(--danger, #ef4444)', color: 'var(--danger, #ef4444)', fontWeight: 600, cursor: (activeProfile?.subscription_id || activeProfile?.razorpay_subscription_id) ? 'pointer' : 'not-allowed', opacity: (activeProfile?.subscription_id || activeProfile?.razorpay_subscription_id) ? 1 : 0.5 }}
+                style={{ flex: 1, minWidth: '150px', padding: '0.75rem', borderRadius: '8px', border: '1px solid var(--danger, #ef4444)', color: 'var(--danger, #ef4444)', fontWeight: 600, cursor: ((activeProfile?.subscription_id || activeProfile?.razorpay_subscription_id) && (!subscriptionDetails || subscriptionDetails.status !== 'cancelled')) ? 'pointer' : 'not-allowed', opacity: ((activeProfile?.subscription_id || activeProfile?.razorpay_subscription_id) && (!subscriptionDetails || subscriptionDetails.status !== 'cancelled')) ? 1 : 0.5 }}
                 onClick={() => {
                   if (confirm("Are you sure you want to cancel your subscription?")) {
                     handleSubscriptionAction('cancel');
                   }
                 }}
-                disabled={processing || !(activeProfile?.subscription_id || activeProfile?.razorpay_subscription_id)}
+                disabled={processing || !(activeProfile?.subscription_id || activeProfile?.razorpay_subscription_id) || (subscriptionDetails && subscriptionDetails.status === 'cancelled')}
               >
                 Cancel Subscription
               </button>
@@ -536,7 +661,7 @@ function PremiumPageContent() {
                     fontWeight: 600,
                     cursor: isActive ? 'default' : 'pointer'
                   }}
-                  onClick={() => handleRazorpayPayment(plan.price, plan.days, plan.name)}
+                  onClick={() => handleRazorpayPayment(plan.price, plan.days, plan.name, plan.planId)}
                   disabled={processing || isActive}
                 >
                   {processing ? (
