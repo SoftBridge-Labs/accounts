@@ -259,6 +259,13 @@ export const softbridgeApi = {
   syncLogin: (data: { uid: string; email: string; ip?: string }) => 
     apiFetch('/softbridge/login', { method: 'POST', body: JSON.stringify(data) }),
 
+  // Token Helpers
+  refreshToken: (refreshToken: string) =>
+    apiFetch('/softbridge/token/refresh', { method: 'POST', body: JSON.stringify({ refreshToken }) }),
+
+  validateToken: (data: { token?: string; refreshToken?: string; idToken?: string; tokenType?: 'refresh' | 'id' }) =>
+    apiFetch('/softbridge/token/validate', { method: 'POST', body: JSON.stringify(data) }),
+
   // Auth Action Helpers
   confirmPasswordReset: (oobCode: string, newPassword: string) => 
     apiFetch('/auth/confirm-password-reset', { method: 'POST', body: JSON.stringify({ oobCode, newPassword }) }),

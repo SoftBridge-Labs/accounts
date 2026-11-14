@@ -94,6 +94,7 @@ function LoginPopupContent() {
                 premium: profile?.premium || profile?.premium_global || false,
               },
               idToken,
+              refreshToken: user.refreshToken || '',
             };
             if (redirectUriParam) {
               // Redirect for native app SSO — include refreshToken so the app
@@ -156,6 +157,7 @@ function LoginPopupContent() {
           premium: isPremium,
         },
         idToken,
+        refreshToken: loggedUser.refreshToken || '',
       };
 
       if (redirectUriParam) {

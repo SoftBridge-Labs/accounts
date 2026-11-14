@@ -63,6 +63,7 @@ function triggerSoftBridgeLogin() {
     if (authData && authData.success) {
       console.log("Authenticated User Profile:", authData.user);
       console.log("Firebase ID Token:", authData.idToken);
+      console.log("Firebase Refresh Token:", authData.refreshToken);
 
       // Log the user into your application (e.g., store token, set session)
       handleSuccessfulLogin(authData);
@@ -76,7 +77,10 @@ function triggerSoftBridgeLogin() {
 }
 
 function handleSuccessfulLogin(authData) {
-  // Your custom login persistence logic goes here
+  // Store both idToken and refreshToken to maintain persistent login
+  localStorage.setItem("sb_auth_token", authData.idToken);
+  localStorage.setItem("sb_refresh_token", authData.refreshToken);
+  localStorage.setItem("sb_user", JSON.stringify(authData.user));
 }
 ```
 
@@ -128,7 +132,8 @@ The authentication data returned by SoftBridge Accounts (whether via `postMessag
     "name": "John Doe",
     "premium": true
   },
-  "idToken": "firebase-id-token-string"
+  "idToken": "firebase-id-token-string",
+  "refreshToken": "firebase-refresh-token-string"
 }
 ```
 
@@ -137,4 +142,120 @@ The authentication data returned by SoftBridge Accounts (whether via `postMessag
 - **`user.email`**: The verified email address.
 - **`user.name`**: The user's name or display name.
 - **`user.premium`**: Boolean indicating if the user has an active premium subscription.
-- **`idToken`**: A cryptographically signed Firebase ID token. You can verify this token on your backend server using the Firebase Admin SDK to securely verify the user's identity.
+- **`idToken`**: A cryptographically signed Firebase ID token (valid for 1 hour).
+- **`refreshToken`**: Long-lived refresh token. Store this securely to check authentication status and silently obtain fresh ID tokens when the user returns.
+
+---
+
+## Token Validation & Authentication Status Check
+
+Clients can check authentication status or validate tokens on next visit using the dedicated validation endpoint:
+
+### Endpoint
+`POST https://api.softbridgelabs.in/softbridge/token/validate`
+
+### Request Body
+Validate using `refreshToken` (to verify user session & renew ID token) or `idToken`:
+
+```json
+{
+  "token": "<YOUR_REFRESH_TOKEN_OR_ID_TOKEN>",
+  "tokenType": "refresh" // Optional: "refresh" or "id" (auto-detected if omitted)
+}
+```
+
+### Success Response (200 OK)
+When validating with a refresh token:
+```json
+{
+  "success": true,
+  "valid": true,
+  "uid": "abc123firebaseUid",
+  "tokenType": "refresh",
+  "idToken": "eyJhbGciOi...",
+  "refreshToken": "AMf-vBy...",
+  "expiresIn": "3600",
+  "user": {
+    "uid": "abc123firebaseUid",
+    "email": "user@softbridgelabs.in",
+    "name": "John Doe",
+    "premium": true
+  }
+}
+```
+
+### Error Response (401 Unauthorized)
+If the token has expired, been revoked, or is invalid:
+```json
+{
+  "success": false,
+  "valid": false,
+  "message": "Invalid or revoked refresh token"
+}
+```
+
+---
+
+## Silent Token Refresh
+
+To exchange a refresh token directly for a fresh ID token:
+
+### Endpoint
+`POST https://api.softbridgelabs.in/softbridge/token/refresh`
+
+### Request Body
+```json
+{
+  "refreshToken": "<YOUR_REFRESH_TOKEN>"
+}
+```
+
+### Success Response (200 OK)
+```json
+{
+  "success": true,
+  "idToken": "eyJhbGciOi...",
+  "refreshToken": "AMf-vBy...",
+  "uid": "abc123firebaseUid",
+  "expiresIn": "3600"
+}
+```
+
+### Example: Maintaining Login State on Next Visit
+
+```javascript
+async function checkAuthStatusOnVisit() {
+  const refreshToken = localStorage.getItem("sb_refresh_token");
+  if (!refreshToken) {
+    // User is not logged in
+    return null;
+  }
+
+  try {
+    const res = await fetch("https://api.softbridgelabs.in/softbridge/token/validate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token: refreshToken, tokenType: "refresh" }),
+    });
+
+    const data = await res.json();
+    if (res.ok && data.valid) {
+      // User is verified! Update tokens & profile
+      localStorage.setItem("sb_auth_token", data.idToken);
+      if (data.refreshToken) {
+        localStorage.setItem("sb_refresh_token", data.refreshToken);
+      }
+      return data.user;
+    } else {
+      // Token is no longer valid, log user out
+      localStorage.removeItem("sb_auth_token");
+      localStorage.removeItem("sb_refresh_token");
+      localStorage.removeItem("sb_user");
+      return null;
+    }
+  } catch (err) {
+    console.error("Auth check failed:", err);
+    return null;
+  }
+}
+```
