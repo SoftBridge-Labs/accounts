@@ -1,6 +1,6 @@
 import {
   GoogleAuthProvider,
-  OAuthProvider,
+  GithubAuthProvider,
   signInWithPopup,
   setPersistence,
   browserLocalPersistence,
@@ -11,7 +11,7 @@ import { auth } from '@/lib/firebase';
 import { softbridgeApi } from '@/lib/api';
 import { getBrowserMetadata } from '@/lib/utils';
 
-export type OAuthProviderName = 'google' | 'microsoft';
+export type OAuthProviderName = 'google' | 'github';
 
 export interface OAuthSignInResult {
   user: User;
@@ -30,7 +30,7 @@ export async function signInWithOAuthProvider(
   const provider =
     providerName === 'google'
       ? new GoogleAuthProvider()
-      : new OAuthProvider('microsoft.com');
+      : new GithubAuthProvider();
 
   provider.setCustomParameters({ prompt: 'select_account' });
 
@@ -62,7 +62,7 @@ export async function signInWithOAuthProvider(
       );
     }
     throw new Error(
-      `Failed to sign in with ${providerName === 'google' ? 'Google' : 'Microsoft'}. Please try again.`
+      `Failed to sign in with ${providerName === 'google' ? 'Google' : 'GitHub'}. Please try again.`
     );
   }
 
