@@ -9,6 +9,7 @@ import { softbridgeApi } from '@/lib/api';
 import { getBrowserMetadata } from '@/lib/utils';
 import { validateOrigin } from '@/lib/ssoUtils';
 import { LoginForm } from './components/LoginForm';
+import { signInWithOAuthProvider, OAuthProviderName } from '@/lib/oauth';
 import { LoadingView, InvalidOriginView, NoOpenerView, AuthenticatedLoader } from './components/StatusViews';
 
 function LoginPopupContent() {
@@ -25,6 +26,7 @@ function LoginPopupContent() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loginLoading, setLoginLoading] = useState(false);
+  const [oauthLoading, setOauthLoading] = useState<OAuthProviderName | null>(null);
   const [targetHost, setTargetHost] = useState('');
   const [originValid, setOriginValid] = useState<boolean | null>(null);
   const [accountNotFound, setAccountNotFound] = useState(false);
@@ -194,6 +196,64 @@ function LoginPopupContent() {
     }
   };
 
+  const handleOAuthLogin = async (provider: OAuthProviderName) => {
+    if (loginLoading || oauthLoading) return;
+    if (!originValid) {
+      setError('Unauthorized origin. Login request rejected.');
+      return;
+    }
+
+    setOauthLoading(provider);
+    setError('');
+    setAccountNotFound(false);
+
+    try {
+      const res = await signInWithOAuthProvider(provider);
+      if (!res) return;
+
+      const loggedUser = res.user;
+      const idToken = res.idToken;
+
+      let isPremium = false;
+      try {
+        const data = await softbridgeApi.getAccount(loggedUser.uid);
+        isPremium = data?.premium || data?.user?.premium || false;
+      } catch (e) {}
+
+      const payload = {
+        success: true,
+        user: {
+          uid: loggedUser.uid,
+          email: loggedUser.email,
+          name: loggedUser.displayName || loggedUser.email?.split('@')[0],
+          premium: isPremium,
+        },
+        idToken,
+        refreshToken: loggedUser.refreshToken || '',
+      };
+
+      if (redirectUriParam) {
+        const redirectUrl = new URL(redirectUriParam);
+        redirectUrl.searchParams.set('idToken', idToken);
+        redirectUrl.searchParams.set('refreshToken', loggedUser.refreshToken || '');
+        redirectUrl.searchParams.set('user', JSON.stringify(payload.user));
+        window.location.href = redirectUrl.toString();
+        return;
+      }
+
+      if (typeof window !== 'undefined' && window.opener) {
+        window.opener.postMessage(payload, originParam);
+        window.close();
+      } else {
+        setError('Login successful, but opener window was not detected.');
+      }
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Social authentication failed.');
+    } finally {
+      setOauthLoading(null);
+    }
+  };
+
   if (loading || originValid === null) {
     return <LoadingView />;
   }
@@ -225,6 +285,8 @@ function LoginPopupContent() {
             loginLoading={loginLoading}
             targetHost={targetHost}
             accountNotFound={accountNotFound}
+            onOAuthLogin={handleOAuthLogin}
+            oauthLoading={oauthLoading}
           />
         )}
       </div>

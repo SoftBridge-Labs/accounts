@@ -7,6 +7,8 @@ import { softbridgeApi } from '@/lib/api';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import SuperLoader from '@/components/SuperLoader';
+import OAuthButtons from '@/components/OAuthButtons';
+import { signInWithOAuthProvider, OAuthProviderName } from '@/lib/oauth';
 
 import { getBrowserMetadata } from '@/lib/utils';
 
@@ -15,6 +17,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [oauthLoading, setOauthLoading] = useState<OAuthProviderName | null>(null);
   const [showSuperLoader, setShowSuperLoader] = useState(false);
   const router = useRouter();
   const isFormReady = email.trim().length > 0 && password.trim().length > 0;
@@ -88,6 +91,22 @@ export default function LoginPage() {
       setError(customError);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleOAuthLogin = async (provider: OAuthProviderName) => {
+    if (loading || oauthLoading) return;
+    setOauthLoading(provider);
+    setError('');
+    try {
+      const res = await signInWithOAuthProvider(provider);
+      if (res) {
+        setShowSuperLoader(true);
+      }
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Social sign-in failed.');
+    } finally {
+      setOauthLoading(null);
     }
   };
 
@@ -182,10 +201,16 @@ export default function LoginPage() {
                   </div>
                 )}
 
-                <button type="submit" disabled={loading} className="premium-btn" style={{ width: '100%', borderRadius: '14px', padding: '1rem', fontSize: '0.92rem', fontWeight: 700 }}>
+                <button type="submit" disabled={loading || Boolean(oauthLoading)} className="premium-btn" style={{ width: '100%', borderRadius: '14px', padding: '1rem', fontSize: '0.92rem', fontWeight: 700 }}>
                   {loading ? 'Signing in...' : 'Sign In'}
                 </button>
               </form>
+
+              <OAuthButtons
+                onSelect={handleOAuthLogin}
+                disabled={loading || Boolean(oauthLoading)}
+                loadingProvider={oauthLoading}
+              />
 
               <footer style={{ marginTop: '2.5rem', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.85rem', fontWeight: 500 }}>
                 New identities: <Link href="/signup" style={{ color: 'var(--primary)', fontWeight: 700, textDecoration: 'none', marginLeft: '0.3rem' }}>Create Account</Link>

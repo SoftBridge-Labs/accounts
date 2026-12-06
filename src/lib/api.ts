@@ -259,6 +259,13 @@ export const softbridgeApi = {
   syncLogin: (data: { uid: string; email: string; ip?: string }) => 
     apiFetch('/softbridge/login', { method: 'POST', body: JSON.stringify(data) }),
 
+  oauthSync: (idToken: string, data: { email?: string | null; name?: string | null; avatar_url?: string | null; isNewUser?: boolean; ip?: string; timezone?: string }) =>
+    apiFetch('/softbridge/oauth-sync', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${idToken}` },
+      body: JSON.stringify(data),
+    }),
+
   // Token Helpers
   refreshToken: (refreshToken: string) =>
     apiFetch('/softbridge/token/refresh', { method: 'POST', body: JSON.stringify({ refreshToken }) }),

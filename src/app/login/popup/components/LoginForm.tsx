@@ -1,4 +1,6 @@
 import React from 'react';
+import OAuthButtons from '@/components/OAuthButtons';
+import { OAuthProviderName } from '@/lib/oauth';
 
 interface LoginFormProps {
   onSubmit: (e: React.FormEvent) => void;
@@ -10,6 +12,8 @@ interface LoginFormProps {
   loginLoading: boolean;
   targetHost: string;
   accountNotFound?: boolean;
+  onOAuthLogin?: (provider: OAuthProviderName) => void;
+  oauthLoading?: OAuthProviderName | null;
 }
 
 export const LoginForm: React.FC<LoginFormProps> = ({
@@ -22,6 +26,8 @@ export const LoginForm: React.FC<LoginFormProps> = ({
   loginLoading,
   targetHost,
   accountNotFound,
+  onOAuthLogin,
+  oauthLoading,
 }) => {
   return (
     <div className="glass-card" style={{ padding: '3rem 2rem', background: '#fff', borderRadius: '24px', boxShadow: '0 20px 40px rgba(0,0,0,0.05)', border: '1px solid var(--border-subtle)' }}>
@@ -71,9 +77,17 @@ export const LoginForm: React.FC<LoginFormProps> = ({
           </div>
         )}
 
-        <button type="submit" disabled={loginLoading} className="premium-btn" style={{ width: '100%', borderRadius: '12px', padding: '0.9rem', fontSize: '0.9rem', fontWeight: 700 }}>
+        <button type="submit" disabled={loginLoading || Boolean(oauthLoading)} className="premium-btn" style={{ width: '100%', borderRadius: '12px', padding: '0.9rem', fontSize: '0.9rem', fontWeight: 700 }}>
           {loginLoading ? 'Authenticating...' : 'Authorize Login'}
         </button>
+
+        {onOAuthLogin && (
+          <OAuthButtons
+            onSelect={onOAuthLogin}
+            disabled={loginLoading || Boolean(oauthLoading)}
+            loadingProvider={oauthLoading}
+          />
+        )}
 
         {accountNotFound && (
           <div style={{ marginTop: '1.25rem', textAlign: 'center' }}>
