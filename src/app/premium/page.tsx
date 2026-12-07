@@ -346,6 +346,7 @@ function PremiumPageContent() {
   };
 
   const premiumPlans = [
+    { name: 'SoftBridge Pro - Lite', days: 30, price: 49, badge: 'STARTER SUBSCRIPTION', popular: false, saving: 0, planId: 'plan_U9C1BcRqcqRJTY' },
     { name: 'SoftBridge Pro', days: 30, price: 399, badge: 'MONTHLY SUBSCRIPTION', popular: true, saving: 0, planId: 'plan_TBmGxZxTDMieKI' },
     { name: 'Pro Plan', days: 90, price: 999, badge: 'PRO EXPERIENCE', popular: false, saving: 198 },
     { name: 'Quantum Sync', days: 180, price: 1899, badge: 'ADVANCED EXPERIENCE', popular: false, saving: 495 },
@@ -357,10 +358,10 @@ function PremiumPageContent() {
   
   // Logic to identify which plan is active based on days left
   const activePlanIndex = activeProfile?.premium ? (() => {
-    if (daysLeft > 180) return 3; // Omni
-    if (daysLeft > 90) return 2;  // Quantum
-    if (daysLeft > 30) return 1;  // Node+
-    if (daysLeft > 0) return 0;   // Master
+    if (daysLeft > 180) return 4; // Omni
+    if (daysLeft > 90) return 3;  // Quantum
+    if (daysLeft > 30) return 2;  // Node+
+    if (daysLeft > 0) return activeProfile?.plan === 'pro_lite' ? 0 : 1; // Pro Lite vs Pro
     return -1;
   })() : -1;
 
