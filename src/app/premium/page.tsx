@@ -108,7 +108,7 @@ function PremiumPageContent() {
   
   if (!activeUid) return null;
 
-  const handleRazorpayPayment = async (originalAmount: number, days: number, planName: string, planId?: string) => {
+  const handleRazorpayPayment = async (originalAmount: number, days: number, planName: string, planId?: string, planKey?: string, planIdentifier?: string) => {
     setProcessing(true);
     
     try {
@@ -116,6 +116,7 @@ function PremiumPageContent() {
         // SUBSCRIPTION FLOW
         const subRes = await softbridgeApi.billing.createSubscription({
           planId: planId,
+          plan: planIdentifier,
           totalCount: 120, // 10 years of monthly billing (effectively ongoing)
           uid: activeUid
         });
@@ -187,8 +188,8 @@ function PremiumPageContent() {
         // ONE-TIME PAYMENT FLOW
         const amount = appliedRef ? Math.round(originalAmount * 0.95) : originalAmount;
         
-        // 1. Create Order on Backend
-        const orderRes = await softbridgeApi.billing.createOneTimeOrder({ amount, currency: metadata?.currency || "INR" });
+        // 1. Create Order on Backend (amount is enforced server-side via planKey)
+        const orderRes = await softbridgeApi.billing.createOneTimeOrder({ planKey: planKey || 'pro_90' });
         if (!orderRes || !orderRes.order || !orderRes.order.id) {
            throw new Error("Failed to create billing order");
         }
@@ -346,11 +347,11 @@ function PremiumPageContent() {
   };
 
   const premiumPlans = [
-    { name: 'SoftBridge Pro - Lite', days: 30, price: 49, badge: 'STARTER SUBSCRIPTION', popular: false, saving: 0, planId: 'plan_U9C1BcRqcqRJTY' },
-    { name: 'SoftBridge Pro', days: 30, price: 399, badge: 'MONTHLY SUBSCRIPTION', popular: true, saving: 0, planId: 'plan_TBmGxZxTDMieKI' },
-    { name: 'Pro Plan', days: 90, price: 999, badge: 'PRO EXPERIENCE', popular: false, saving: 198 },
-    { name: 'Quantum Sync', days: 180, price: 1899, badge: 'ADVANCED EXPERIENCE', popular: false, saving: 495 },
-    { name: 'Omni Presence', days: 365, price: 3499, badge: 'ULTIMATE EXPERIENCE', popular: false, saving: 1355 },
+    { name: 'SoftBridge Pro - Lite', days: 30, price: 49, badge: 'STARTER SUBSCRIPTION', popular: false, saving: 0, planId: 'plan_U9C1BcRqcqRJTY', plan: 'pro_lite' },
+    { name: 'SoftBridge Pro', days: 30, price: 399, badge: 'MONTHLY SUBSCRIPTION', popular: true, saving: 0, planId: 'plan_TBmGxZxTDMieKI', plan: 'premium' },
+    { name: 'Pro Plan', days: 90, price: 999, badge: 'PRO EXPERIENCE', popular: false, saving: 198, planKey: 'pro_90' },
+    { name: 'Quantum Sync', days: 180, price: 1899, badge: 'ADVANCED EXPERIENCE', popular: false, saving: 495, planKey: 'quantum_180' },
+    { name: 'Omni Presence', days: 365, price: 3499, badge: 'ULTIMATE EXPERIENCE', popular: false, saving: 1355, planKey: 'omni_365' },
   ];
 
   const expDate = activeProfile?.premiumUntil ? new Date(activeProfile.premiumUntil) : null;
@@ -662,7 +663,7 @@ function PremiumPageContent() {
                     fontWeight: 600,
                     cursor: isActive ? 'default' : 'pointer'
                   }}
-                  onClick={() => handleRazorpayPayment(plan.price, plan.days, plan.name, plan.planId)}
+                  onClick={() => handleRazorpayPayment(plan.price, plan.days, plan.name, plan.planId, plan.planKey, plan.plan)}
                   disabled={processing || isActive}
                 >
                   {processing ? (

@@ -352,9 +352,9 @@ export const softbridgeApi = {
   
   // 22. Billing
   billing: {
-    createOneTimeOrder: (data: { amount: number; currency?: string; receipt?: string }) =>
+    createOneTimeOrder: (data: { planKey?: string; amount?: number; currency?: string; receipt?: string }) =>
       apiFetch('/billing/one-time', { method: 'POST', body: JSON.stringify(data) }),
-    createSubscription: (data: { planId: string; totalCount?: number; startAt?: number; uid?: string }) =>
+    createSubscription: (data: { planId: string; plan?: string; totalCount?: number; startAt?: number; uid?: string }) =>
       apiFetch('/billing/subscription', { method: 'POST', body: JSON.stringify(data) }),
     fetchSubscription: (id: string) =>
       apiFetch(`/billing/subscription/${id}`, { method: 'GET' }),
