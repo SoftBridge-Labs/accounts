@@ -273,6 +273,9 @@ export const softbridgeApi = {
   validateToken: (data: { token?: string; refreshToken?: string; idToken?: string; tokenType?: 'refresh' | 'id' }) =>
     apiFetch('/softbridge/token/validate', { method: 'POST', body: JSON.stringify(data) }),
 
+  verifyTurnstile: (token: string, action: string) =>
+    apiFetch('/softbridge/turnstile/verify', { method: 'POST', body: JSON.stringify({ token, action }) }),
+
   // Auth Action Helpers
   confirmPasswordReset: (oobCode: string, newPassword: string) => 
     apiFetch('/auth/confirm-password-reset', { method: 'POST', body: JSON.stringify({ oobCode, newPassword }) }),

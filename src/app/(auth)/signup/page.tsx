@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import SuperLoader from '@/components/SuperLoader';
 import OAuthButtons from '@/components/OAuthButtons';
+import TurnstileWidget from '@/components/TurnstileWidget';
 import { signInWithOAuthProvider, OAuthProviderName } from '@/lib/oauth';
 
 export default function SignupPage() {
@@ -17,6 +18,8 @@ export default function SignupPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [oauthLoading, setOauthLoading] = useState<OAuthProviderName | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileReset, setTurnstileReset] = useState(0);
   const [showSuperLoader, setShowSuperLoader] = useState(false);
   const router = useRouter();
   const isFormReady = name.trim().length > 1 && email.trim().length > 0 && password.trim().length >= 6;
@@ -37,10 +40,21 @@ export default function SignupPage() {
       return;
     }
 
+    if (!turnstileToken) {
+      setError('Please complete the security verification.');
+      return;
+    }
+
     setLoading(true);
     setError('');
 
     try {
+      const tsCheck = await softbridgeApi.verifyTurnstile(turnstileToken, 'signup').catch(() => ({ success: false }));
+      if (!tsCheck?.success) {
+        setError('Security verification failed. Please try again.');
+        setLoading(false);
+        return;
+      }
       // If persistence fails (some mobile/private contexts), continue with default session persistence.
       await setPersistence(auth, browserLocalPersistence).catch(() => null);
       const userCred = await createUserWithEmailAndPassword(auth, email, password);
@@ -80,6 +94,7 @@ export default function SignupPage() {
       setError(customError);
     } finally {
       setLoading(false);
+      setTurnstileReset((n) => n + 1);
     }
   };
 
@@ -206,7 +221,13 @@ export default function SignupPage() {
                   </div>
                 )}
 
-                <button type="submit" disabled={loading || Boolean(oauthLoading)} className="premium-btn" style={{ width: '100%', borderRadius: '14px', padding: '1rem', fontSize: '0.92rem', fontWeight: 700 }}>
+                <TurnstileWidget
+                  action="signup"
+                  onVerify={setTurnstileToken}
+                  resetTrigger={turnstileReset}
+                />
+
+                <button type="submit" disabled={loading || Boolean(oauthLoading) || !turnstileToken} className="premium-btn" style={{ width: '100%', borderRadius: '14px', padding: '1rem', fontSize: '0.92rem', fontWeight: 700 }}>
                   {loading ? 'Initializing...' : 'Sign Up'}
                 </button>
               </form>
