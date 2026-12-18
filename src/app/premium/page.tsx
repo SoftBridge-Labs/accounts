@@ -356,9 +356,10 @@ function PremiumPageContent() {
 
   const expDate = activeProfile?.premiumUntil ? new Date(activeProfile.premiumUntil) : null;
   const daysLeft = expDate ? Math.ceil((expDate.getTime() - Date.now()) / (1000 * 3600 * 24)) : 0;
+  const isPremium = Boolean(activeProfile?.premium || activeProfile?.premium_global || daysLeft > 0);
   
   // Logic to identify which plan is active based on days left
-  const activePlanIndex = activeProfile?.premium ? (() => {
+  const activePlanIndex = isPremium ? (() => {
     if (daysLeft > 180) return 4; // Omni
     if (daysLeft > 90) return 3;  // Quantum
     if (daysLeft > 30) return 2;  // Node+
@@ -377,7 +378,7 @@ function PremiumPageContent() {
             <p style={{ color: 'var(--text-dim)', fontSize: 'clamp(1rem, 1.2vw, 1.2rem)', marginTop: '0.8rem' }}>Unlock premium features across the entire SoftBridge ecosystem.</p>
         </header>
 
-        {activeProfile?.premium && (
+        {isPremium && (
           <div className="glass-card animate-in" style={{ marginBottom: '3rem', padding: '2rem', borderRadius: '16px', background: '#fff', border: '1px solid var(--border-subtle)' }}>
             <h3 style={{ fontSize: '1.2rem', fontWeight: 700, color: '#0f172a', marginBottom: '1rem' }}>Manage Subscription</h3>
             <p style={{ color: 'var(--text-dim)', fontSize: '0.9rem', marginBottom: '1.5rem' }}>
@@ -478,13 +479,13 @@ function PremiumPageContent() {
             display: 'flex', 
             flexDirection: 'column', 
             background: '#fff',
-            border: !activeProfile?.premium ? '2px solid var(--primary)' : '1px solid var(--border-subtle)',
-            boxShadow: !activeProfile?.premium ? '0 20px 40px rgba(79, 70, 229, 0.08)' : 'none',
+            border: !isPremium ? '2px solid var(--primary)' : '1px solid var(--border-subtle)',
+            boxShadow: !isPremium ? '0 20px 40px rgba(79, 70, 229, 0.08)' : 'none',
             position: 'relative',
             padding: '2.5rem',
             borderRadius: '24px'
           }}>
-            {!activeProfile?.premium && (
+            {!isPremium && (
               <div style={{ position: 'absolute', top: '-14px', right: '24px', background: 'var(--primary)', color: '#fff', padding: '4px 14px', borderRadius: '999px', fontSize: '0.7rem', fontWeight: 800, letterSpacing: '0.05em' }}>CURRENT PLAN</div>
             )}
             <header style={{ marginBottom: '2.5rem' }}>
@@ -507,27 +508,27 @@ function PremiumPageContent() {
             </ul>
 
             <button 
-              className={!activeProfile?.premium ? "secondary-btn" : "outline-btn"} 
+              className={!isPremium ? "secondary-btn" : "outline-btn"} 
               style={{ 
                 width: '100%', 
                 marginTop: 'auto', 
                 minHeight: '3.5rem',
-                backgroundColor: !activeProfile?.premium ? 'var(--text-main)' : 'transparent',
-                color: !activeProfile?.premium ? '#ffffff' : 'var(--text-main)',
+                backgroundColor: !isPremium ? 'var(--text-main)' : 'transparent',
+                color: !isPremium ? '#ffffff' : 'var(--text-main)',
                 border: '1px solid var(--border-subtle)',
                 borderRadius: '12px',
                 fontWeight: 600,
-                cursor: activeProfile?.premium ? 'pointer' : 'default'
+                cursor: isPremium ? 'pointer' : 'default'
               }}
               onClick={activateFreeTrial}
-              disabled={processing || !activeProfile?.premium}
+              disabled={processing || !isPremium}
             >
-              {activeProfile?.premium ? 'Downgrade to Free' : 'Currently Active'}
+              {isPremium ? 'Downgrade to Free' : 'Currently Active'}
             </button>
           </div>
 
           {/* 30 Days Free Trial */}
-          {!activeProfile?.premium && (
+          {!isPremium && (
             <div className="glass-card plan-card" style={{ 
               display: 'flex', 
               flexDirection: 'column', 
@@ -582,7 +583,7 @@ function PremiumPageContent() {
           {premiumPlans.map((plan, i) => {
             const isActive = activePlanIndex === i;
             return (
-              <div key={plan.days} className={`glass-card plan-card`} style={{ 
+              <div key={plan.name} className={`glass-card plan-card`} style={{ 
                 display: 'flex', 
                 flexDirection: 'column', 
                 background: '#fff', 
