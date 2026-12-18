@@ -41,7 +41,8 @@ export default function AuthenticatorPage() {
 
   const router = useRouter();
 
-  const isPremium = profile?.premium || profile?.premium_global;
+  const hasActivePremiumUntil = Boolean(profile?.premiumUntil && new Date(profile.premiumUntil as any) > new Date());
+  const isPremium = Boolean(profile?.premium || profile?.premium_global || hasActivePremiumUntil);
 
   const fetchEntries = useCallback(async () => {
     if (!user || !isPremium) return;
