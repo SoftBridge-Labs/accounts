@@ -45,7 +45,8 @@ function DashboardContent() {
 
   if (!user) return null;
 
-  const isPremium = profile?.premium || profile?.premium_global;
+  const hasActivePremiumUntil = Boolean(profile?.premiumUntil && new Date(profile.premiumUntil as any) > new Date());
+  const isPremium = Boolean(profile?.premium || profile?.premium_global || hasActivePremiumUntil);
 
   return (
     <div className="page-wrapper">
@@ -119,18 +120,18 @@ function DashboardContent() {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.5rem' }}>
                   <h3 style={{ fontSize: 'clamp(1.5rem, 4vw, 1.8rem)', color: '#0f172a' }}>Tier Status</h3>
                   {isPremium ? (
-                    <span className="accent-gradient" style={{ fontWeight: 800, fontSize: '0.75rem', letterSpacing: '0.1em' }}>MASTER IDENTITY</span>
+                    <span className="accent-gradient" style={{ fontWeight: 800, fontSize: '0.75rem', letterSpacing: '0.1em' }}>PREMIUM</span>
                   ) : (
-                    <span style={{ color: 'var(--text-muted)', fontWeight: 800, fontSize: '0.75rem', letterSpacing: '0.1em' }}>CORE ACCESS</span>
+                    <span style={{ color: 'var(--text-muted)', fontWeight: 800, fontSize: '0.75rem', letterSpacing: '0.1em' }}>FREE PLAN</span>
                   )}
                 </div>
                 <p style={{ marginBottom: '2.5rem', color: 'var(--text-dim)', lineHeight: '1.6', fontSize: '1rem' }}>
                   {isPremium 
                     ? `Active Premium plan until ${profile?.premiumUntil ? new Date(profile.premiumUntil as any).toLocaleDateString() : 'Active Session'}` 
-                    : 'Upgrade to unlock priority identity processing and ad-free experience ecosystem-wide.'}
+                    : 'Upgrade to unlock premium features and an ad-free experience across all SoftBridge apps.'}
                 </p>
                 <Link href="/premium" className="premium-btn" style={{ width: '100%', marginTop: 'auto', fontSize: '0.9rem' }}>
-                   {isPremium ? 'Manage Tiers' : 'Upgrade Account'}
+                   {isPremium ? 'Manage Plan' : 'Upgrade Account'}
                 </Link>
               </>
             )}
