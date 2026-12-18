@@ -23,7 +23,7 @@ export default function ForgotPasswordPage() {
       setMessage('Password reset probe sent. Please check your identity email.');
       setTimeout(() => router.push('/login'), 5000);
     } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : 'Identity synchronization failed.';
+      const errorMessage = err instanceof Error ? err.message : 'Failed to send reset link.';
       setError(errorMessage);
     } finally {
       setLoading(false);
@@ -39,7 +39,7 @@ export default function ForgotPasswordPage() {
         </header>
 
         <div className="glass-card">
-          <h2 style={{ fontSize: '1.5rem', marginBottom: '0.75rem' }}>Access Key Recovery</h2>
+          <h2 style={{ fontSize: '1.5rem', marginBottom: '0.75rem' }}>Reset Password</h2>
           <p style={{ color: 'var(--text-dim)', marginBottom: '2rem', fontSize: '0.95rem' }}>
             Enter your email to receive a secure rotation link.
           </p>

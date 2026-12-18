@@ -171,7 +171,7 @@ export default function AuthenticatorPage() {
     <div className="flex-center" style={{ height: '100vh', flexDirection: 'column', gap: '1.5rem' }}>
        <div className="bg-mesh" />
        <div style={{ width: '48px', height: '48px', border: '3px solid rgba(0,0,0,0.05)', borderTopColor: 'var(--primary)', borderRadius: '50%', animation: 'spin-fast 0.8s linear infinite' }}></div>
-       <p style={{ color: 'var(--text-dim)', fontWeight: 600, letterSpacing: '0.1em' }}>SYNCING SECURE NODES...</p>
+       <p style={{ color: 'var(--text-dim)', fontWeight: 600, letterSpacing: '0.1em' }}>LOADING...</p>
     </div>
   );
 
@@ -300,7 +300,7 @@ export default function AuthenticatorPage() {
               </div>
               <h2 style={{ fontSize: '2.5rem', fontWeight: 800, marginBottom: '1rem', color: '#0f172a' }}>Erase Identity?</h2>
               <p style={{ color: 'var(--text-dim)', marginBottom: '2.5rem', lineHeight: '1.6', textAlign: 'center' }}>
-                You are about to permanently disconnect <strong style={{color: '#0f172a'}}>{showDeleteConfirm.issuer || 'this node'}</strong>. This action cannot be reversed within the ecosystem vault.
+                You are about to permanently disconnect <strong style={{color: '#0f172a'}}>{showDeleteConfirm.issuer || 'this account'}</strong>. This action cannot be undone.
               </p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', width: '100%' }}>
                  <button className="premium-btn" style={{ background: 'var(--error)', borderColor: 'var(--error)', padding: '1.25rem', width: '100%' }} onClick={handleDeleteEntry} disabled={!!deletingId}>{deletingId ? 'ERASING...' : 'CONFIRM ERASURE'}</button>

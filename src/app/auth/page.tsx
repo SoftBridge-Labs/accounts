@@ -29,14 +29,14 @@ function AuthActionHandlerContent() {
       try {
         if (mode === 'verifyEmail') {
            await applyActionCode(auth, oobCode);
-           setStatus('Email node verified. Synchronizing world identity...');
+           setStatus('Email verified. Redirecting to your dashboard...');
            setTimeout(() => router.push('/dashboard'), 2500);
         } else if (mode === 'resetPassword') {
            setStep('confirm');
-           setStatus('Verification successful. Please rotate your access key.');
+           setStatus('Verification successful. Please enter your new password.');
         }
       } catch (err: any) {
-        setStatus('Identity synchronization failed.');
+        setStatus('Verification failed.');
         setError(err.message || 'Action code expired or already utilized.');
       }
     };
@@ -50,7 +50,7 @@ function AuthActionHandlerContent() {
     
     try {
       await softbridgeApi.confirmPasswordReset(oobCode, newPassword);
-      setStatus('Access key rotated. Identity secured.');
+      setStatus('Password updated successfully.');
       setStep('done');
       setTimeout(() => router.push('/login'), 2000);
     } catch (err: any) {
@@ -81,7 +81,7 @@ function AuthActionHandlerContent() {
           {step === 'confirm' && (
             <form onSubmit={handleReset}>
               <div className="input-wrapper">
-                <label className="input-label">New Access Key (Password)</label>
+                <label className="input-label">New Password</label>
                 <input 
                   type="password" 
                   className="input-field" 
@@ -96,7 +96,7 @@ function AuthActionHandlerContent() {
                    <span style={{ fontSize: '1.2rem' }}>⚠️</span> {error}
                 </div>
               )}
-              <button type="submit" className="premium-btn" style={{ width: '100%', minHeight: '3.5rem', fontSize: '1rem' }}>ROTATE ACCESS KEY</button>
+              <button type="submit" className="premium-btn" style={{ width: '100%', minHeight: '3.5rem', fontSize: '1rem' }}>RESET PASSWORD</button>
             </form>
           )}
 
@@ -115,7 +115,7 @@ function AuthActionHandlerContent() {
 
 export default function AuthActionHandler() {
   return (
-    <Suspense fallback={<div className="flex-center" style={{ height: '100vh' }}>Verifying Security Nodes...</div>}>
+    <Suspense fallback={<div className="flex-center" style={{ height: '100vh' }}>Verifying...</div>}>
       <AuthActionHandlerContent />
     </Suspense>
   );

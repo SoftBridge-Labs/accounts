@@ -170,7 +170,7 @@ export default function SecurityPage() {
       
       {showRotationModal && (
         <SecurityModal 
-          title="Rotate Access Key" 
+          title="Reset Password" 
           message="A secure password reset link will be sent to your registered email address. This link will expire after 1 hour." 
           confirmText="TRANSMIT RESET LINK"
           onConfirm={confirmRotation} 
@@ -226,7 +226,7 @@ export default function SecurityPage() {
                 <h3 style={{ marginBottom: '1.5rem', fontSize: '1.2rem', fontWeight: 800 }}>Account Status</h3>
                 <div style={{ display: 'flex', justifyContent: 'space-between', padding: '1.2rem 0', borderBottom: '1px solid var(--border-subtle)' }}>
                     <span style={{ color: 'var(--text-dim)', fontSize: '0.9rem', fontWeight: 700 }}>Verified Link</span>
-                    <span style={{ color: user.emailVerified ? 'var(--success)' : 'var(--error)', fontWeight: 800, fontSize: '0.75rem', letterSpacing: '0.05em' }}>{user.emailVerified ? 'SYNCHRONIZED' : 'UNVERIFIED'}</span>
+                    <span style={{ color: user.emailVerified ? 'var(--success)' : 'var(--error)', fontWeight: 800, fontSize: '0.75rem', letterSpacing: '0.05em' }}>{user.emailVerified ? 'VERIFIED' : 'UNVERIFIED'}</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', padding: '1.2rem 0', borderBottom: '1px solid var(--border-subtle)' }}>
                     <span style={{ color: 'var(--text-dim)', fontSize: '0.9rem', fontWeight: 700 }}>Access Tier</span>
@@ -237,7 +237,7 @@ export default function SecurityPage() {
                   style={{ width: '100%', marginTop: '2.5rem', fontSize: '0.85rem', padding: '1rem' }}
                   onClick={() => setShowRotationModal(true)}
                 >
-                  ROTATE ACCESS KEY
+                  RESET PASSWORD
                 </button>
             </div>
 

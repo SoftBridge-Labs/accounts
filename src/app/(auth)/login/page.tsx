@@ -95,7 +95,7 @@ export default function LoginPage() {
       // Redirect immediately after Firebase success; backend side-notifications should never block auth UX.
       setShowSuperLoader(true);
     } catch (err: unknown) {
-      let customError = 'Authentication failed. Please verify your access keys.';
+      let customError = 'Authentication failed. Please check your email and password.';
       const code = typeof err === 'object' && err && 'code' in err ? String((err as { code?: string }).code || '') : '';
       if (code.includes('user-not-found') || code.includes('wrong-password') || code.includes('invalid-credential')) {
         customError = 'Invalid email or password.';
@@ -153,7 +153,7 @@ export default function LoginPage() {
               </div>
               
               <h2 style={{ fontSize: 'clamp(2rem, 3.5vw, 2.6rem)', fontWeight: 800, letterSpacing: '-0.04em', lineHeight: 1.15, marginBottom: '0.8rem', color: '#fff' }}>Welcome Back</h2>
-              <p style={{ color: 'rgba(255, 255, 255, 0.85)', fontSize: '0.9rem', marginBottom: '3.5rem', fontWeight: 500 }}>Access your SoftBridge account nodes and secure workspace.</p>
+              <p style={{ color: 'rgba(255, 255, 255, 0.85)', fontSize: '0.9rem', marginBottom: '3.5rem', fontWeight: 500 }}>Sign in to access your SoftBridge account and workspace.</p>
               
               <div className="steps-container" style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', background: '#fff', color: '#0f172a', padding: '0.9rem 1.1rem', borderRadius: '16px', fontWeight: 700, fontSize: '0.88rem', boxShadow: '0 10px 25px rgba(0,0,0,0.06)' }}>
@@ -195,7 +195,7 @@ export default function LoginPage() {
                 
                 <div style={{ marginBottom: '1.75rem' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.45rem' }}>
-                    <label className="input-label" style={{ margin: 0 }}>Access Key</label>
+                    <label className="input-label" style={{ margin: 0 }}>Password</label>
                     <Link href="/forgot-password" style={{ fontSize: '0.78rem', color: 'var(--primary)', fontWeight: 700, textDecoration: 'none' }}>Forgot password?</Link>
                   </div>
                   <input 

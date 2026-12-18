@@ -19,7 +19,7 @@ export default function PolicyPage() {
     const now = Date.now();
     if (now - lastUpdate < 30000) {
       const remains = Math.ceil((30000 - (now - lastUpdate)) / 1000);
-      return `Lifecycle node cooling down. Retry in ${remains}s.`;
+      return `Please wait ${remains}s before retrying.`;
     }
     setLastUpdate(now);
     return null;
@@ -50,7 +50,7 @@ export default function PolicyPage() {
         inactivityDays: inactivityDays
       });
       await refreshProfile();
-      setNotification({ message: 'Lifecycle policy updated and synchronized.', type: 'success' });
+      setNotification({ message: 'Inactivity policy updated.', type: 'success' });
     } catch (err: any) {
       setNotification({ message: err.message || 'Failed to update policy.', type: 'error' });
     } finally {
@@ -74,7 +74,7 @@ export default function PolicyPage() {
       <main className="container" style={{ paddingTop: '120px', paddingBottom: '80px', maxWidth: '800px' }}>
         <header className="animate-in" style={{ marginBottom: '3.5rem', textAlign: 'center' }}>
           <h1 style={{ fontSize: 'clamp(2.5rem, 6vw, 4rem)', fontWeight: 800 }}>Account <span className="accent-gradient">Lifecycle</span></h1>
-          <p style={{ color: 'var(--text-dim)', fontSize: '1.15rem', marginTop: '0.8rem', fontWeight: 500 }}>Global identity duration and inactivity orchestration nodes.</p>
+          <p style={{ color: 'var(--text-dim)', fontSize: '1.15rem', marginTop: '0.8rem', fontWeight: 500 }}>Manage your account inactivity and deletion settings.</p>
         </header>
 
         <div className="glass-card animate-in stagger-1" style={{ background: '#fff' }}>
@@ -105,7 +105,7 @@ export default function PolicyPage() {
 
             <div style={{ marginTop: '2.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               <button type="submit" className="premium-btn" disabled={saving} style={{ width: '100%' }}>
-                {saving ? 'SYNCHRONIZING...' : 'UPDATE LIFECYCLE NODE'}
+                {saving ? 'SAVING...' : 'SAVE POLICY'}
               </button>
               
               {inactivityDays !== null && (
@@ -124,7 +124,7 @@ export default function PolicyPage() {
           <div style={{ marginTop: '3rem', padding: '1.5rem', background: '#f8fafc', borderRadius: '24px', border: '1px solid var(--border-subtle)' }}>
             <p style={{ fontSize: '0.8rem', fontWeight: 800, color: 'var(--text-muted)', marginBottom: '1rem', letterSpacing: '0.05em' }}>AUDIT NOTE</p>
             <p style={{ fontSize: '0.85rem', color: 'var(--text-dim)', lineHeight: '1.7' }}>
-              Resetting to null means your identity will follow the master SoftBridge inactivity routine (Default: 180 days). Changes to this node are globally synchronized within 15 minutes.
+              Resetting to null means your account will follow the default SoftBridge inactivity policy (Default: 180 days). Changes take effect within 15 minutes.
             </p>
           </div>
         </div>

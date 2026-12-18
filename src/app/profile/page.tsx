@@ -120,9 +120,9 @@ export default function ProfilePage() {
         
         if (result.success && result.url) {
           setFormData(prev => ({ ...prev, avatar_url: result.url! }));
-          setNotification({ message: 'Visual Node updated successfully.', type: 'success' });
+          setNotification({ message: 'Profile photo updated successfully.', type: 'success' });
         } else {
-          setNotification({ message: result.error || 'Failed to update Visual Node.', type: 'error' });
+          setNotification({ message: result.error || 'Failed to update profile photo.', type: 'error' });
         }
         setUploading(false);
       };
@@ -208,10 +208,10 @@ export default function ProfilePage() {
       } catch (e) {}
 
       await refreshProfile();
-      setNotification({ message: 'Identity synchronized successfully.', type: 'success' });
+      setNotification({ message: 'Profile updated successfully.', type: 'success' });
       setOriginalData(formData);
     } catch (err: any) {
-      setNotification({ message: err.message || 'Identity synchronization failed.', type: 'error' });
+      setNotification({ message: err.message || 'Failed to update profile.', type: 'error' });
     } finally {
       setSaving(false);
     }
@@ -225,8 +225,8 @@ export default function ProfilePage() {
       
       {showRotationModal && (
         <SecurityModal 
-          title="Rotate Access Key" 
-          message="A secure password reset link will be transmitted to your registered identity email. This node will expire after 1 hour." 
+          title="Reset Password" 
+          message="A secure password reset link will be sent to your registered email. This link will expire after 1 hour." 
           confirmText="TRANSMIT RESET LINK"
           onConfirm={confirmRotation} 
           onCancel={() => setShowRotationModal(false)}
@@ -251,7 +251,7 @@ export default function ProfilePage() {
                  </div>
               ) : (
                 <>
-                  <h3 style={{ fontSize: '1.3rem', color: 'var(--text-main)', fontWeight: 800 }}>Visual Node</h3>
+                  <h3 style={{ fontSize: '1.3rem', color: 'var(--text-main)', fontWeight: 800 }}>Profile Photo</h3>
                   
                   <div 
                     style={{ 
@@ -295,7 +295,7 @@ export default function ProfilePage() {
                       fontSize: '0.85rem',
                       fontWeight: 700
                     }}>
-                      {uploading ? 'SYNCING...' : 'CHANGE NODE'}
+                      {uploading ? 'UPLOADING...' : 'CHANGE PHOTO'}
                     </div>
 
                     {!uploading && (
@@ -351,7 +351,7 @@ export default function ProfilePage() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '3.5rem', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '2rem' }}>
               <div>
                 <h3 style={{ fontSize: '2rem', color: '#0f172a', fontWeight: 800 }}>Parameters</h3>
-                <p style={{ color: 'var(--text-dim)', fontSize: '0.95rem', marginTop: '0.3rem', fontWeight: 500 }}>Global identity duration and status nodes.</p>
+                <p style={{ color: 'var(--text-dim)', fontSize: '0.95rem', marginTop: '0.3rem', fontWeight: 500 }}>Manage your personal details.</p>
               </div>
               <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--success)', letterSpacing: '0.15em', background: 'rgba(16, 185, 129, 0.08)', padding: '0.5rem 1rem', borderRadius: '100px' }}>✓ SYSTEM VERIFIED</span>
             </div>
@@ -364,16 +364,16 @@ export default function ProfilePage() {
                   <input type="text" className="input-field" name="name" value={formData.name} onChange={handleChange} required placeholder="Global Display Name" />}
                 </div>
                 <div className="input-wrapper">
-                  <label className="input-label">Email Node</label>
+                  <label className="input-label">Email Address</label>
                   <input type="email" className="input-field" name="email" value={formData.email} disabled style={{ background: '#f8fafc', opacity: 0.6, cursor: 'not-allowed' }} />
                 </div>
                 <div className="input-wrapper">
-                  <label className="input-label">Phone Node</label>
+                  <label className="input-label">Phone Number</label>
                   {isProfileSyncing ? <div className="shimmer shimmer-text" style={{ height: '3.5rem' }}></div> : 
                   <input type="tel" className="input-field" name="phone" value={formData.phone} onChange={handleChange} placeholder="+1 234 567 890" />}
                 </div>
                 <div className="input-wrapper" style={{ position: 'relative' }}>
-                  <label className="input-label">Temporal Node (DOB)</label>
+                  <label className="input-label">Date of Birth</label>
                   {isProfileSyncing ? <div className="shimmer shimmer-text" style={{ height: '3.5rem' }}></div> : 
                   <div style={{ position: 'relative' }}>
                     <input 
@@ -387,7 +387,7 @@ export default function ProfilePage() {
                     />
                     {showDatePicker && (
                       <div ref={datePickerRef} style={{ position: 'absolute', top: '100%', right: 0, zIndex: 100, marginTop: '10px', background: '#fff', border: '1px solid var(--border-subtle)', borderRadius: '24px', padding: '1.5rem', boxShadow: '0 25px 60px rgba(0,0,0,0.15)', width: '320px' }}>
-                        <p style={{ fontWeight: 800, marginBottom: '1rem', fontSize: '0.9rem' }}>Select Temporal Node</p>
+                        <p style={{ fontWeight: 800, marginBottom: '1rem', fontSize: '0.9rem' }}>Select Date of Birth</p>
                         <input 
                           type="date" 
                           className="input-field" 
@@ -412,7 +412,7 @@ export default function ProfilePage() {
 
               <div style={{ display: 'flex', gap: '1.5rem', marginTop: '4rem', flexWrap: 'wrap', alignItems: 'center' }}>
                 <button type="submit" className="premium-btn" disabled={saving || isProfileSyncing} style={{ padding: '1.2rem 4rem', fontSize: '1rem' }}>
-                   {saving ? 'SYNCHRONIZING...' : 'SYNCHRONIZE IDENTITY'}
+                   {saving ? 'SAVING...' : 'SAVE CHANGES'}
                 </button>
                 <div style={{ flex: 1 }}></div>
                 <button 
@@ -422,7 +422,7 @@ export default function ProfilePage() {
                   disabled={isProfileSyncing}
                   style={{ border: 'none', color: 'var(--primary)', fontWeight: 800, fontSize: '0.9rem', padding: '0.5rem' }}
                 >
-                  ROTATE ACCESS KEY
+                  RESET PASSWORD
                 </button>
                 <button type="button" className="outline-btn" onClick={() => router.push('/dashboard')} style={{ padding: '1.2rem 3rem', fontSize: '1rem' }}>
                    Back

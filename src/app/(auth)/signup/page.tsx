@@ -200,7 +200,7 @@ export default function SignupPage() {
                 </div>
                 
                 <div style={{ marginBottom: '1.75rem' }}>
-                  <label className="input-label" style={{ marginBottom: '0.45rem' }}>New Access Key</label>
+                  <label className="input-label" style={{ marginBottom: '0.45rem' }}>Password</label>
                   <input 
                     type="password" 
                     value={password} 

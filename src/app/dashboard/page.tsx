@@ -126,7 +126,7 @@ function DashboardContent() {
                 </div>
                 <p style={{ marginBottom: '2.5rem', color: 'var(--text-dim)', lineHeight: '1.6', fontSize: '1rem' }}>
                   {isPremium 
-                    ? `Active worldwide elite node until ${profile?.premiumUntil ? new Date(profile.premiumUntil as any).toLocaleDateString() : 'Active Session'}` 
+                    ? `Active Premium plan until ${profile?.premiumUntil ? new Date(profile.premiumUntil as any).toLocaleDateString() : 'Active Session'}` 
                     : 'Upgrade to unlock priority identity processing and ad-free experience ecosystem-wide.'}
                 </p>
                 <Link href="/premium" className="premium-btn" style={{ width: '100%', marginTop: 'auto', fontSize: '0.9rem' }}>
@@ -160,7 +160,7 @@ function DashboardContent() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                 {activity.slice(0, 2).map((act, i) => {
                   const type = act.type || act.action || 'IDENTITY_EVENT';
-                  const details = act.details || act.ip || act.ip_address || 'Authorized Node Access';
+                  const details = act.details || act.ip || act.ip_address || 'Account Login';
                   const timestamp = act.timestamp || act.event_time || act.createdAt || act.created_at;
                   const isLogin = type.toLowerCase().includes('login');
                   
