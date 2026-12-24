@@ -141,7 +141,7 @@ function PremiumPageContent() {
             if (response.razorpay_payment_id) {
               try {
                 const verifyRes = await softbridgeApi.billing.verifyPayment({
-                   razorpay_order_id: response.razorpay_subscription_id,
+                   razorpay_subscription_id: response.razorpay_subscription_id,
                    razorpay_payment_id: response.razorpay_payment_id,
                    razorpay_signature: response.razorpay_signature
                 });
@@ -358,12 +358,13 @@ function PremiumPageContent() {
   const daysLeft = expDate ? Math.ceil((expDate.getTime() - Date.now()) / (1000 * 3600 * 24)) : 0;
   const isPremium = Boolean(activeProfile?.premium || activeProfile?.premium_global || daysLeft > 0);
   
-  // Logic to identify which plan is active based on days left
+  // Logic to identify which plan is active based on plan identifier and days left
   const activePlanIndex = isPremium ? (() => {
-    if (daysLeft > 180) return 4; // Omni
-    if (daysLeft > 90) return 3;  // Quantum
-    if (daysLeft > 30) return 2;  // Node+
-    if (daysLeft > 0) return activeProfile?.plan === 'pro_lite' ? 0 : 1; // Pro Lite vs Pro
+    if (activeProfile?.plan === 'pro_lite') return 0; // SoftBridge Pro - Lite
+    if (daysLeft > 180) return 4; // Omni Presence (365d)
+    if (daysLeft > 90) return 3;  // Quantum Sync (180d)
+    if (daysLeft > 32) return 2;  // Pro Plan (90d)
+    if (daysLeft > 0) return 1;   // SoftBridge Pro (monthly 28-31d)
     return -1;
   })() : -1;
 

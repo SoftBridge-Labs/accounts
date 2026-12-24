@@ -367,7 +367,7 @@ export const softbridgeApi = {
       apiFetch(`/billing/subscription/${id}/pause`, { method: 'POST' }),
     resumeSubscription: (id: string) =>
       apiFetch(`/billing/subscription/${id}/resume`, { method: 'POST' }),
-    verifyPayment: (data: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) =>
+    verifyPayment: (data: { razorpay_order_id?: string; razorpay_subscription_id?: string; razorpay_payment_id: string; razorpay_signature: string }) =>
       apiFetch('/billing/verify', { method: 'POST', body: JSON.stringify(data) }),
     recordCheckoutIntent: (data: { uid: string; email: string; planName: string; amount: number; type: string }) =>
       apiFetch('/billing/intent', { method: 'POST', body: JSON.stringify(data) }),
