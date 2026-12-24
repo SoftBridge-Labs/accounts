@@ -320,10 +320,10 @@ function PremiumPageContent() {
     setProcessing(true);
     try {
       if (action === 'cancel') {
-        const res = await softbridgeApi.billing.cancelSubscription(subId, true);
+        const res = await softbridgeApi.billing.cancelSubscription(subId, false);
         if (res.success) {
-           alert("Subscription cancelled successfully. You will not be billed next cycle.");
-           setSubscriptionDetails(res.subscription);
+           alert("Subscription cancelled successfully.");
+           setSubscriptionDetails(res.subscription ? { ...res.subscription, status: res.subscription.status === 'active' ? 'cancelled' : res.subscription.status } : { status: 'cancelled' });
         }
       } else if (action === 'pause') {
         const res = await softbridgeApi.billing.pauseSubscription(subId);
